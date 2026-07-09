@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "presenter",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["presenter/server.js"],
+      "port": 3000,
+      "autoPort": true
+    },
+    {
+      "name": "exercise",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "exercice/sandbox", "run", "dev", "--", "--port", "5175", "--strictPort"],
+      "port": 5175
+    }
+  ]
+}

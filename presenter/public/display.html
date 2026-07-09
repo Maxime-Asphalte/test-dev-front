@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Test technique — Affichage</title>
+    <style>
+      :root {
+        --bg: #0f1115;
+        --card: #171a21;
+        --fg: #f4f5f7;
+        --muted: #9aa3b2;
+        --code-bg: #0b0d11;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        display: flex;
+        min-height: 100%;
+        -webkit-text-size-adjust: 100%;
+      }
+      #app {
+        margin: auto;
+        width: 100%;
+        max-width: 900px;
+        padding: clamp(20px, 5vw, 56px);
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: clamp(20px, 5vh, 44px);
+      }
+      .badge {
+        font-weight: 700;
+        font-size: clamp(0.85rem, 2.6vw, 1.05rem);
+        padding: 0.35em 0.85em;
+        border-radius: 999px;
+        letter-spacing: 0.02em;
+      }
+      .counter { color: var(--muted); font-variant-numeric: tabular-nums; font-size: clamp(0.85rem, 2.6vw, 1.05rem); }
+      .title { color: var(--muted); font-size: clamp(1rem, 3.2vw, 1.4rem); margin: 0 0 0.4em; font-weight: 600; }
+      .prompt { font-size: clamp(1.5rem, 5.5vw, 2.7rem); line-height: 1.25; font-weight: 650; margin: 0; }
+      pre {
+        margin: clamp(24px, 5vh, 40px) 0 0;
+        background: var(--code-bg);
+        border: 1px solid #222834;
+        border-radius: 14px;
+        padding: clamp(16px, 3vw, 26px);
+        overflow-x: auto;
+      }
+      code {
+        font-family: 'SF Mono', ui-monospace, 'Cascadia Code', Menlo, Consolas, monospace;
+        font-size: clamp(0.9rem, 3.2vw, 1.25rem);
+        line-height: 1.6;
+        color: #d7e0ee;
+        white-space: pre;
+      }
+      .waiting { color: var(--muted); text-align: center; font-size: 1.1rem; }
+      .progress { margin-top: clamp(24px, 6vh, 48px); height: 6px; border-radius: 999px; background: #232733; overflow: hidden; }
+      .progress > span { display: block; height: 100%; background: #6b7cff; transition: width 0.35s ease; }
+    </style>
+  </head>
+  <body>
+    <main id="app"><p class="waiting">Connexion…</p></main>
+
+    <script>
+      const AXES = {
+        Intro: { bg: '#e5e7eb', fg: '#111827' },
+        JavaScript: { bg: '#f7df1e', fg: '#1a1a00' },
+        CSS: { bg: '#2563eb', fg: '#ffffff' },
+        'Web perf': { bg: '#059669', fg: '#ffffff' },
+        Organisation: { bg: '#7c3aed', fg: '#ffffff' },
+        Exercice: { bg: '#ea580c', fg: '#ffffff' },
+      }
+      const app = document.getElementById('app')
+      let questions = []
+      let index = 0
+
+      const esc = (s) =>
+        s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+
+      function render() {
+        const q = questions[index]
+        if (!q) return
+        const color = AXES[q.axis] || AXES.Intro
+        app.innerHTML = `
+          <div class="top">
+            <span class="badge" style="background:${color.bg};color:${color.fg}">${esc(q.axis)}</span>
+            <span class="counter">${index + 1} / ${questions.length}</span>
+          </div>
+          ${q.axis !== 'Intro' && q.axis !== 'Exercice' ? `<p class="title">${esc(q.title)}</p>` : ''}
+          <p class="prompt">${esc(q.prompt)}</p>
+          ${q.code ? `<pre><code>${esc(q.code)}</code></pre>` : ''}
+          <div class="progress"><span style="width:${((index + 1) / questions.length) * 100}%"></span></div>
+        `
+      }
+
+      async function init() {
+        questions = await (await fetch('/api/questions')).json()
+        const es = new EventSource('/events')
+        es.onmessage = (e) => {
+          index = JSON.parse(e.data).index
+          render()
+        }
+        es.onerror = () => {
+          // EventSource se reconnecte tout seul ; on garde l'affichage courant.
+        }
+      }
+      init()
+    </script>
+  </body>
+</html>
